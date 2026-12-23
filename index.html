@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030047">
+<meta name="robots" content="noindex, nofollow">
+<title>Perpétuo 4blue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=2.0">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+</head>
+<body class="sem-login">
+<div id="login" class="login" hidden><div class="login-caixa">
+  <div class="logo-escuro"><img src="img/logo-4blue.png" alt="4blue Gestão Empresarial"></div>
+  <div class="faixa"></div>
+  <h1>Dash do Perpétuo</h1>
+  <p>MDL, Iluminismo e Pro Labore em um só lugar. Entre com sua conta @4blue.com.br.</p>
+  <div id="botao-google"></div>
+  <p class="erro" id="loginErr" role="alert"></p>
+</div></div>
+<aside class="sidebar" aria-label="Navegação">
+  <div class="sidebar-title"><div class="side-head"><div class="side-marca"><img src="img/logo-4blue.png" alt="4blue Gestão Empresarial"><strong id="sideTitle">Perpétuo 4blue</strong></div><button type="button" class="side-toggle" id="sideToggle" aria-label="Recolher menu" aria-expanded="true" title="Recolher menu">«</button></div><span class="sub">MDL · Iluminismo · Pro Labore<br>Meta Ads + CRM + Hotmart</span></div>
+  <div class="menu-title">Menu principal</div>
+  <nav class="nav">
+    <button type="button" class="active" data-target="top" title="Visão geral"><span class="nav-icon">◉</span><span class="nav-label">Visão geral</span></button>
+    <button type="button" data-target="funnel" title="Funil"><span class="nav-icon">⌁</span><span class="nav-label">Funil</span></button>
+    <button type="button" data-target="details" title="Detalhamento"><span class="nav-icon">▥</span><span class="nav-label">Detalhamento</span></button>
+    <button type="button" data-ir="ven" title="Vendas"><span class="nav-icon">◆</span><span class="nav-label">Vendas do PER</span></button>
+    <button type="button" data-target="history" title="Histórico"><span class="nav-icon">↺</span><span class="nav-label">Histórico</span></button>
+  </nav>
+  <div class="sidebar-footer"><b id="userNome"></b><span id="userPerfil"></span><button type="button" id="logoutBtn">Sair</button></div>
+</aside>
+<div id="loading" class="loading"><div class="loader"></div><div>Carregando dados...</div></div>
+<main class="app" id="app">
+  <header class="topbar" id="top">
+    <div class="brand"><h1 id="title">Perpétuo 4blue</h1><p id="brandSub">Meta Ads + Inscritos + CRM</p></div>
+    <div class="tgoals" id="goals" aria-label="Metas da campanha"></div>
+    <div class="header-actions">
+      <div id="trackBadge" class="track-badge" title="Leads cruzados com o Meta ÷ total de leads (respeita os filtros)">Leads rastreados<b>—</b></div>
+      <div id="updated" class="updated" aria-live="polite"></div>
+      <button class="btn" id="importBtn" type="button" hidden>Importar Meta Ads</button>
+      <button class="btn" id="goalsTopBtn" type="button" hidden>Definir metas</button>
+      <button class="btn so-movel" id="logoutBtn2" type="button">Sair</button>
+      <button class="btn primary" id="refreshBtn" type="button">↻ Atualizar dados</button>
+    </div>
+  </header>
+  <div class="view-switch" role="tablist" aria-label="Produto">
+    <button type="button" class="active" data-prod="mdl" role="tab">MDL</button>
+    <button type="button" data-prod="ilu" role="tab">Iluminismo</button>
+    <button type="button" data-prod="plr" role="tab">Pro Labore &amp; PLR</button>
+    <button type="button" data-prod="ven" role="tab" class="aba-ven">Vendas</button>
+  </div>
+  <div class="vis-switch" id="visSwitch" role="tablist" aria-label="Visão">
+    <button type="button" class="active" data-vis="perp" role="tab">Perpétuo</button>
+    <button type="button" data-vis="com" role="tab">Comercial</button>
+  </div>
+  <div class="vis-switch" id="posSwitch" role="tablist" aria-label="Visão do Pro Labore">
+    <button type="button" class="active" data-pos="curso" role="tab">Vendas do curso</button>
+    <button type="button" data-pos="pos" role="tab">Vendas para leads Pro Labore após a compra</button>
+  </div>
+  <div class="presets" id="presets" aria-label="Período rápido">
+    <button type="button" data-p="1">Ontem</button>
+    <button type="button" data-p="7">Últimos 7 dias</button>
+    <button type="button" data-p="30">Últimos 30 dias</button>
+    <button type="button" data-p="90">Últimos 90 dias</button>
+    <button type="button" data-p="all" class="active">Todo o período</button>
+  </div>
+  <section class="filters" id="filters">
+    <div class="filter"><label for="since">Data inicial</label><input id="since" type="date"></div>
+    <div class="filter"><label for="until">Data final</label><input id="until" type="date"></div>
+    <div class="filter"><label for="campSearch">Buscar campanha</label><input id="campSearch" type="text" list="campList" autocomplete="off" placeholder="Digite o nome da campanha..."><datalist id="campList"></datalist></div>
+    <div class="filter"><label for="adsetFilter">Público / Conjunto</label><select id="adsetFilter"><option value="">Todos</option></select></div>
+    <div class="filter"><label for="adFilter">Anúncio</label><select id="adFilter"><option value="">Todos</option></select></div>
+    <div class="filter"><label for="pageFilter">Página</label><select id="pageFilter"><option value="">Todas</option></select></div>
+    <button class="reset" id="resetBtn" type="button">Limpar filtros</button>
+  </section>
+  <div id="hiddenLeads" class="notice" role="status" hidden></div>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <div id="importStatus" class="notice" role="status" hidden></div>
+  <section class="kpis" id="kpis" aria-label="Indicadores principais"></section>
+  <section class="grid" id="funnel">
+    <div class="panel">
+      <h2 class="panel-title">Investimento x CPL x Leads</h2>
+      <div class="panel-sub">Investimento, CPL, leads e MQL por dia</div>
+      <div class="chart-wrap"><canvas id="chart" role="img" aria-label="Evolução diária de investimento, CPL, leads e MQL"></canvas></div>
+      <p id="chartFallback" class="panel-sub" hidden>O gráfico não pôde ser carregado. Indicadores e tabelas continuam disponíveis.</p>
+    </div>
+    <div class="panel">
+      <h2 class="panel-title">Funil</h2>
+      <div class="panel-sub" id="funnelSub">Jornada até o lead qualificado</div>
+      <div id="funnelBox" class="funnel"></div>
+    </div>
+  </section>
+  <section class="panel" id="details">
+    <h2 class="panel-title">Detalhamento</h2>
+    <div class="panel-sub" id="detailSub">Compare a performance por campanha, público, anúncio ou página</div>
+    <div class="detail-controls">
+      <div class="tabs" role="tablist" aria-label="Detalhar por">
+        <button class="tab active" type="button" data-level="campaign">Campanha</button>
+        <button class="tab" type="button" data-level="adset">Público / Conjunto</button>
+        <button class="tab" type="button" data-level="ad">Anúncio</button>
+        <button class="tab" type="button" data-level="page">Página</button>
+      </div>
+      <div class="dfield"><span class="field-label">Buscar</span><input id="tableSearch" class="search" type="search" placeholder="Buscar..."></div>
+      <div class="dfield" id="statusWrap"><span class="field-label">Status</span>
+        <select id="statusFilter" class="select"><option value="all">Todos</option><option value="active">Ativos</option><option value="paused">Desativados</option><option value="limited">Não entregando</option></select>
+      </div>
+    </div>
+    <div id="crumb" class="crumb" hidden></div>
+    <div class="table-wrap"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+    <div id="tabNote" class="panel-sub" style="margin:10px 0 0"></div>
+  </section>
+  <section class="decision" id="decision" style="margin-top:16px">
+    <div class="card">
+      <div class="head-row"><div><h3>Resumo executivo</h3><div class="sub">Leitura automática do período selecionado</div></div><button type="button" class="mini" id="goalsBtn">Definir metas</button></div>
+      <div id="summary" class="summary">Calculando...</div>
+      <div id="pills" class="pills"></div>
+    </div>
+    <div class="card"><h3>Alertas e oportunidades</h3><div class="sub">Pontos que merecem atenção agora</div><div id="alerts" class="alerts"></div></div>
+  </section>
+  <!-- ===== VENDAS (seção independente: dados, datas e botões próprios) ===== -->
+  <section class="panel sales" id="sales">
+    <div class="sales-head">
+      <div>
+        <h2 class="panel-title">Pro Labore &amp; PLR</h2>
+        <div class="panel-sub" id="vSub">Hotmart x Meta Ads. Filtro de data próprio.</div>
+      </div>
+      <button class="btn" id="vImportBtn" type="button">Importar Meta</button>
+    </div>
+    <div class="sales-filters">
+      <div class="filter"><label for="vSince">Data inicial</label><input id="vSince" type="date"></div>
+      <div class="filter"><label for="vUntil">Data final</label><input id="vUntil" type="date"></div>
+      <button class="reset" id="vResetBtn" type="button">Limpar filtros</button>
+    </div>
+    <div id="vNotice" class="notice" role="status" hidden></div>
+    <div class="kpis" id="vKpis" aria-label="Indicadores de vendas"></div>
+    <div id="posBox"></div>
+    <div class="grid so-curso">
+      <div class="sales-chart" style="margin-bottom:0">
+        <h3 class="panel-title">Faturamento x Investimento</h3>
+        <div class="panel-sub">Vendas aprovadas por dia (produto principal e order bump) e investimento no Meta</div>
+        <div class="chart-wrap"><canvas id="vChart" role="img" aria-label="Faturamento diário por origem e investimento da campanha de vendas"></canvas></div>
+      </div>
+      <div class="sales-chart" style="margin-bottom:0">
+        <h3 class="panel-title">Funil de vendas</h3>
+        <div class="panel-sub">Do anúncio no Meta até a venda rastreada</div>
+        <div id="vFunnel" class="funnel"></div>
+        <div id="vFunnelFoot" class="panel-sub" style="margin:12px 0 0;text-align:center"></div>
+      </div>
+    </div>
+    <div class="detail-controls so-curso">
+      <div class="tabs" role="tablist" aria-label="Detalhar vendas por">
+        <button class="vtab active" type="button" data-vlevel="campaign">Campanha</button>
+        <button class="vtab" type="button" data-vlevel="adset">Público / Conjunto</button>
+        <button class="vtab" type="button" data-vlevel="ad">Anúncio</button>
+      </div>
+      <div class="dfield"><span class="field-label">Buscar</span><input id="vSearch" class="search" type="search" placeholder="Buscar..."></div>
+      <div class="dfield"><span class="field-label">Status</span>
+        <select id="vStatus" class="select"><option value="all">Todos</option><option value="active">Ativos</option><option value="paused">Desativados</option><option value="limited">Não entregando</option></select>
+      </div>
+    </div>
+    <div id="vCrumb" class="crumb" hidden></div>
+    <div class="table-wrap so-curso"><table><thead><tr id="vthead"></tr></thead><tbody id="vtbody"></tbody></table></div>
+    <div id="vNote" class="panel-sub" style="margin:10px 0 0"></div>
+    <details class="diag"><summary>Conferência das vendas</summary><ul id="vDiag"><li>Aguardando dados.</li></ul></details>
+  </section>
+  <!-- ===== VENDAS DO PER (MDL + Iluminismo + Pro Labore) ===== -->
+  <section class="panel sales" id="ven">
+    <div class="sales-head"><div>
+      <h2 class="panel-title">Vendas do PER</h2>
+      <div class="panel-sub" id="nSub">Todas as vendas com origem do perpétuo, com ou sem rastreio de anúncio.</div>
+    </div></div>
+    <div class="ven-filtros">
+      <div class="filter"><label for="nSince">Data inicial</label><input id="nSince" type="date"></div>
+      <div class="filter"><label for="nUntil">Data final</label><input id="nUntil" type="date"></div>
+      <div class="filter"><label for="nProd">Produto</label><select id="nProd"><option value="">Todos</option><option value="mdl">MDL</option><option value="ilu">Iluminismo</option><option value="plr">Pro Labore &amp; PLR</option></select></div>
+      <div class="filter"><label for="nRs">Rastreio</label><select id="nRs"><option value="">Todas</option><option value="sim">Rastreadas</option><option value="nao">Não rastreadas</option></select></div>
+      <div class="filter"><label for="nBusca">Buscar</label><input id="nBusca" type="search" placeholder="Nome, e-mail, origem, campanha..." autocomplete="off"></div>
+      <button class="reset" id="nReset" type="button">Limpar filtros</button>
+    </div>
+    <div id="nNotice" class="notice" role="status" hidden></div>
+    <div id="venBox"></div>
+  </section>
+  <details class="panel diag" id="leadDiag"><summary>Conferência dos dados e da correspondência</summary><ul id="diag"><li>Aguardando dados.</li></ul></details>
+  <section class="panel" id="history">
+    <h2 class="panel-title">Histórico de alterações</h2>
+    <div class="panel-sub">Registro de status, orçamento e metas alterados pelo dashboard</div>
+    <div class="table-wrap" style="max-height:340px"><table class="history-table"><thead><tr><th>Data / hora</th><th>Usuário</th><th>Entidade</th><th>Ação</th><th>Antes</th><th>Depois</th></tr></thead><tbody id="historyBody"><tr><td colspan="6" class="empty">Carregando...</td></tr></tbody></table></div>
+  </section>
+  <footer class="footer">Leads e MQL = e-mails únicos (primeiro cadastro) cruzados com o Meta por ID ou nome. Vendas de MDL e Iluminismo = Negócio Ganho no Pipefy com a origem do produto, uma vez por pessoa, na data de entrada do lead (o Pipefy não informa a data do fechamento). Pro Labore = Hotmart.<br>"Atualizar dados" relê as planilhas. "Importar Meta" busca os últimos 7 dias na API.</footer>
+</main>
+<!-- metas -->
+<div class="modal" id="goalModal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="goalTitle">
+    <h2 id="goalTitle">Metas de performance</h2>
+    <p id="goalSub"></p>
+    <div class="goal-grid" id="goalGrid"></div>
+    <div id="goalErr" class="err" role="alert"></div>
+    <div class="actions"><button class="btn" type="button" id="goalCancel">Cancelar</button><button class="btn primary" type="button" id="goalSave">Salvar metas</button></div>
+  </div>
+</div>
+<!-- caminho do lead -->
+<div class="modal" id="camModal" hidden><div class="dialog cam-dialog" role="dialog" aria-modal="true" aria-labelledby="camTitle"><h2 id="camTitle"></h2><p id="camSub"></p><ol class="cam" id="camLista"></ol><div class="actions"><button class="btn" type="button" id="camFechar">Fechar</button></div></div></div>
+<script src="config.js?v=2.0"></script>
+<script src="app.js?v=2.0"></script>
+<script src="vendas.js?v=2.0"></script>
+</body>
+</html>
