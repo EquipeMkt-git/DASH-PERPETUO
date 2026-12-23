@@ -42,7 +42,7 @@ async function fetchProd(k, forcar) {
   if (!forcar && m && m.p) return m.p;
   const p = rpc('getDashboardData', k, forcar === true).then(raw => {
     const w = typeof raw === 'string' ? JSON.parse(raw) : raw, d = w.d || w;
-    d.rows = unpackRows(d.rows); d.vendas = unpackRows(d.vendas); d.targets = w.targets || {}; d.metaSyncedAt = w.metaSyncedAt || '';
+    d.rows = unpackRows(d.rows); d.vendas = unpackRows(d.vendas); d.trilha = unpackRows(d.trilha); d.targets = w.targets || {}; d.metaSyncedAt = w.metaSyncedAt || '';
     MEMO[k] = {d, at: Date.now()}; return d;
   }).catch(e => { if (MEMO[k] && MEMO[k].p) delete MEMO[k].p; throw e; });
   MEMO[k] = Object.assign({}, m || {at: 0}, {p}); if (!m || !m.d) MEMO[k].at = 0;
@@ -68,7 +68,7 @@ async function load(silent) {
     const forcar = S.forcar === true; S.forcar = false;
     const d = await fetchProd(k, forcar);
     if (k !== S.prod) return;
-    S.rows = d.rows || []; S.base = d.base || []; S.links = d.links || {}; S.targets = d.targets || {}; S.config = d.config; S.diagnostics = d.diagnostics; S.vendas = d.vendas || [];
+    S.rows = d.rows || []; S.base = d.base || []; S.links = d.links || {}; S.targets = d.targets || {}; S.config = d.config; S.diagnostics = d.diagnostics; S.vendas = d.vendas || []; S.tri = d.trilha || [];
     setBrand(d.config);
     $('updated').innerHTML = 'Planilhas lidas<br>' + esc(d.updatedAt) + (d.metaSyncedAt ? '<br>Meta: ' + esc(new Date(d.metaSyncedAt).toLocaleString('pt-BR')) : '');
     resetStatusFresh(); setupFilters(); applyFilters();
@@ -164,7 +164,7 @@ function prevRange() {
   return {s: s.toISOString().slice(0, 10), e: e.toISOString().slice(0, 10)};
 }
 /* ================= render geral ================= */
-function renderAll() { renderHidden(); renderGoals(); renderKpis(); renderChart(); renderFunnel(); renderTable(); renderDecision(); renderDiag(); }
+function renderAll() { renderTri(); renderHidden(); renderGoals(); renderKpis(); renderChart(); renderFunnel(); renderTable(); renderDecision(); renderDiag(); }
 /* Aviso quando algum filtro (data, campanha, público, anúncio, página) esconde leads: evita "sumirem" leads sem explicação. */
 function renderHidden() {
   const el = $('hiddenLeads');
@@ -196,7 +196,7 @@ function renderKpis() {
       : ['Reuniões agendadas', 'Sem dados', semReuniaoTxt(), '', null, null, false, 'A aba dados_pipe não tem reuniões do período do painel.', C],
     reunioesOk() ? ['Reuniões realizadas', fNUM(t.r), fBRL(m.custoRe) + ' por realizada', '', t.r, pv && pv.r, false, 'Compareceu? = Compareceu no CRM, a partir do dia da inscrição.', C]
       : ['Reuniões realizadas', 'Sem dados', semReuniaoTxt(), '', null, null, false, 'A aba dados_pipe não tem reuniões do período do painel.', C],
-    ['Vendas', fNUM(t.f), fPCT(div(t.f, t.l)) + ' dos leads', 'money', t.f, pv && pv.f, false, 'Negócio Ganho no Pipefy com a origem deste produto, uma vez por pessoa, na data de entrada do lead.', C, tagMeta(t.f, G.vendasMes * M, false, fMeta)],
+    ['Vendas', fNUM(t.f), fPCT(div(t.f, t.l)) + ' dos leads', 'money', t.f, pv && pv.f, false, 'Negócio Ganho no Pipefy com a origem deste produto, uma vez por pessoa, na data do fechamento (tag Negocio Ganho no Active; sem ela, a data de entrada).', C, tagMeta(t.f, G.vendasMes * M, false, fMeta)],
     ['Faturamento', fBRL(t.fv), 'Valor final do negócio (Pipefy)', 'money', t.fv, pv && pv.fv, false, '', C, tagMeta(t.fv, G.fatMes * M, false, fBRL)],
     ['Vendas não rastreadas', fNUM(sr.n), sr.n ? fBRL(sr.v) + ' · já somadas nas vendas' : 'Todas ligadas a um anúncio', '', null, null, false, 'Vendas com a origem certa no Pipefy, mas sem campanha que bata com o Meta. Clique para ver quem são.', C, sr.n ? '<button type="button" class="mini" data-ver-sr="1">Ver leads</button>' : ''],
     ['CAQ', fBRL(m.caq), 'Investimento ÷ vendas', '', m.caq, pm && pm.caq, true, '', C],
@@ -550,12 +550,12 @@ async function loadStatuses() {
   renderTable();
 }
 /* ================= ações protegidas ================= */
-function requireAuth(fn) { if (admin()) fn(); else alert('Sua conta pode ver o painel, mas não alterar. Peça acesso de admin à coordenação.'); }
+function requireAuth(fn) { if (admin()) fn(); else alert('Sua conta só visualiza. Para alterar, peça acesso à coordenação.'); }
 function refreshAuthUi() {
-  document.body.classList.toggle('sou-admin', admin());
+  document.body.classList.toggle('sou-admin', admin()); document.body.classList.toggle('sou-dono', dono());
   $('importBtn').hidden = $('vImportBtn').hidden = $('goalsBtn').hidden = !admin();
   $('goalsTopBtn').hidden = !admin() || S.prod === 'ven';
-  $('userNome').textContent = S.user ? S.user.nome : ''; $('userPerfil').textContent = S.user ? (admin() ? 'Admin · vê e altera' : 'Leitura · só vê') : '';
+  $('userNome').textContent = S.user ? S.user.nome : ''; $('userPerfil').textContent = S.user ? (dono() ? 'Coordenação' : admin() ? 'Vê e altera' : 'Só visualiza') : '';
 }
 /* ================= login com a conta Google da 4blue ================= */
 function telaLogin(erro) {
@@ -585,9 +585,9 @@ function entrou(user) {
 function sair(msg) {
   const t = S.token; S.token = ''; S.user = null; limparMemo();
   // Tira da tela e do navegador o que foi carregado na sessão.
-  S.rows = []; S.filtered = []; S.vendas = []; VS.rows = []; VS.dias = []; VS.pos = null; VS.posLista = []; VEN.itens = []; VEN.lista = [];
-  $('camModal').hidden = $('goalModal').hidden = true; $('camLista').innerHTML = $('camTitle').textContent = '';
-  ['kpis', 'vKpis', 'tbody', 'vtbody', 'historyBody', 'venBox', 'posBox', 'goals'].forEach(id => { $(id).innerHTML = ''; });
+  S.rows = []; S.filtered = []; S.vendas = []; S.tri = []; VS.tri = []; TRI.quentes = []; ACE.lista = []; VS.rows = []; VS.dias = []; VS.pos = null; VS.posLista = []; VEN.itens = []; VEN.lista = [];
+  $('camModal').hidden = $('goalModal').hidden = $('aceModal').hidden = true; $('camLista').innerHTML = $('camTitle').textContent = '';
+  ['kpis', 'vKpis', 'tbody', 'vtbody', 'historyBody', 'venBox', 'posBox', 'triBox', 'aceLista', 'goals'].forEach(id => { $(id).innerHTML = ''; });
   try { sessionStorage.removeItem('perp_token'); localStorage.removeItem(STATUS_LS); } catch (e) {}
   if (t && !msg) fetch(CFG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({action: 'sair', token: t})}).catch(() => {});
   telaLogin(msg);
@@ -730,7 +730,9 @@ function bind() {
   $('goalModal').addEventListener('click', e => { if (e.target === $('goalModal')) $('goalModal').hidden = true; });
   $('importBtn').onclick = () => requireAuth(importMeta);
   document.querySelectorAll('.nav button').forEach(b => b.onclick = () => {
+    if (b.id === 'acessosBtn') return;
     if (b.dataset.ir) { setProduto(b.dataset.ir); return; }
+    if (triOn() && b.dataset.target !== 'top') { if (S.prod === 'plr') setPos('curso'); else setVis('perp'); }
     document.querySelectorAll('.nav button').forEach(x => x.classList.remove('active')); b.classList.add('active');
     const el = $(b.dataset.target); if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
     if (b.dataset.target === 'history' && S.token) loadHistory();
@@ -738,7 +740,7 @@ function bind() {
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    $('goalModal').hidden = true; $('camModal').hidden = true;
+    $('goalModal').hidden = true; $('camModal').hidden = $('aceModal').hidden = true;
   });
 }
 /* ==========================================================================
@@ -768,7 +770,7 @@ async function loadSales() {
     if (k !== S.prod) return;
     VS.err = '';
     VS.rows = d.rows || []; VS.dias = d.dias || []; VS.diag = d.diag || null; VS.cfg = d.config || null;
-    VS.pos = d.pos || null; VS.links = d.links || {}; S.config = d.config; VS.syncedAt = d.metaSyncedAt || '';
+    VS.pos = d.pos || null; VS.tri = d.trilha || []; VS.links = d.links || {}; S.config = d.config; VS.syncedAt = d.metaSyncedAt || '';
     VS.fresh = {ads:{}, adsets:{}, campaigns:{}}; if (VS.state !== 'loading') VS.state = 'idle';
     setBrand(d.config);
     $('updated').innerHTML = 'Planilhas lidas<br>' + esc(d.updatedAt) + (d.metaSyncedAt ? '<br>Meta: ' + esc(new Date(d.metaSyncedAt).toLocaleString('pt-BR')) : '');
@@ -815,7 +817,7 @@ function vKpiCards(items) {
     return '<div class="kpi"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><div class="kpi-label">' + esc(label) + '</div><div class="kpi-value ' + cls + '">' + esc(value) + '</div><div class="kpi-footer">' + esc(foot) + '</div>' + (cur === undefined ? '' : d) + (extra || '') + '</div>';
   }).join('');
 }
-function renderSales() { vRenderTop(); vRenderTable(); vRenderDiag(); renderPos(); }
+function renderSales() { vRenderTop(); vRenderTable(); vRenderDiag(); renderPos(); renderTri(); }
 function vRenderTop() {
   const msgs = [];
   if (VS.err) msgs.push('Vendas: ' + VS.err);
@@ -1088,10 +1090,11 @@ function marcarProduto() {
   refreshAuthUi();
 }
 function setVis(v) {
-  S.vis = v === 'com' ? 'com' : 'perp';
+  S.vis = v === 'com' || v === 'tri' ? v : 'perp';
   try { localStorage.setItem('perp_vis', S.vis); } catch (e) {}
   const nome = PRODS[S.prod] ? PRODS[S.prod].label : '';
-  document.querySelectorAll('#visSwitch button').forEach(b => { b.classList.toggle('active', b.dataset.vis === S.vis); b.textContent = nome + ' ' + (b.dataset.vis === 'com' ? 'Comercial' : 'Perpétuo'); });
+  document.querySelectorAll('#visSwitch button').forEach(b => { b.classList.toggle('active', b.dataset.vis === S.vis); b.textContent = b.dataset.vis === 'tri' ? 'Trilha dos leads' : nome + ' ' + (b.dataset.vis === 'com' ? 'Comercial' : 'Perpétuo'); });
+  marcarTrilha();
   if (S.rows && S.rows.length) renderAll();
 }
 /* Atalhos de período. Como no Meta, "últimos N dias" termina ontem. */

@@ -113,7 +113,7 @@ function abrirNaoRastreadas(k) {
 }
 
 /* ================= aba Vendas do PER ================= */
-const VEN = {itens: [], meta: [], erros: [], active: null, busy: false, max: 50, lista: [], autoA: '', autoB: ''};
+const VEN = {itens: [], meta: [], erros: [], busy: false, max: 50, lista: [], autoA: '', autoB: ''};
 function venDias() { return VEN.itens.map(x => x.d).concat(VEN.meta.map(x => x.d)).filter(Boolean).sort(); }
 async function loadVen() {
   if (VEN.busy) return;
@@ -125,7 +125,7 @@ async function loadVen() {
     VEN.itens = []; VEN.meta = []; VEN.erros = [];
     rs.forEach(({k, d, e}) => {
       if (e) { VEN.erros.push(SR_NOME[k] + ': ' + e.message); return; }
-      S.config = d.config; if (d.active) VEN.active = d.active;
+      S.config = d.config;
       (d.vendas || []).forEach(v => VEN.itens.push(Object.assign({k}, v)));
       (d.rows || []).forEach(r => { if (r.s) VEN.meta.push({k, d: r.d, s: r.s}); });
       if (d.diagnostics && d.diagnostics.crm && d.diagnostics.crm.erro) VEN.erros.push(SR_NOME[k] + ': ' + d.diagnostics.crm.erro);
@@ -176,14 +176,14 @@ function renderVen() {
   }).join('');
   const mot = {}; sr.forEach(x => { mot[x.mot] = (mot[x.mot] || 0) + 1; });
   const linhaSr = x => '<tr><td>' + fDia(x.d) + '</td><td>' + esc(SR_NOME[x.k]) + '</td><td>' + quem(x, idx.get(x)) + '</td><td class="n">' + fBRL(x.v) + '</td><td>' + esc(x.o || 'Sem origem') + '</td><td>' + utmDe(x) + '</td><td>' + esc(x.mot) + '</td></tr>';
-  const linha = x => '<tr><td>' + fDia(x.d) + (x.fx ? '<small>Ganho visto em ' + fDia(x.fx) + '</small>' : '') + '</td><td>' + esc(SR_NOME[x.k]) + '</td><td>' + quem(x, idx.get(x)) + '</td><td class="n">' + fBRL(x.v) + '</td><td>' + esc(x.o || 'Sem origem') + '</td><td>' + utmDe(x) + '</td><td>' + (x.rs ? '<span class="badge b-on">Rastreada</span>' : '<span class="badge b-warn">Não rastreada</span>') + '</td></tr>';
+  const linha = x => '<tr><td>' + fDia(x.d) + (x.k === 'plr' ? '' : '<small>' + (x.fc ? 'Entrou em ' + fDia(x.de) : 'Data de entrada') + '</small>') + '</td><td>' + esc(SR_NOME[x.k]) + '</td><td>' + quem(x, idx.get(x)) + '</td><td class="n">' + fBRL(x.v) + '</td><td>' + esc(x.o || 'Sem origem') + '</td><td>' + utmDe(x) + '</td><td>' + (x.rs ? '<span class="badge b-on">Rastreada</span>' : '<span class="badge b-warn">Não rastreada</span>') + '</td></tr>';
   const cab = u => '<thead><tr><th>Data</th><th>Produto</th><th>Lead</th><th class="n">Valor</th><th>Origem</th><th>Campanha, público e anúncio</th><th>' + u + '</th></tr></thead>';
   $('venBox').innerHTML = '<div class="kpis">' + cards + '</div>' +
     '<div class="bloco"><h3>Por produto</h3><div class="panel-sub">Metas mensais proporcionais ao período. Não considera os filtros de rastreio e busca.</div><div class="table-wrap"><table class="tab-prod"><thead><tr><th>Produto</th><th class="n">Vendas</th><th class="n">Não rastreadas</th><th class="n">Faturamento</th><th class="n">Investimento</th><th class="n">Custo por venda</th><th class="n">ROAS</th></tr></thead><tbody>' + prod + '</tbody></table></div></div>' +
     '<div class="cartao-sr" id="cartaoSr"><h3>Leads não rastreados: ' + plural(nVendas(sr), 'venda', 'vendas') + ' · ' + esc(fBRL(totV(sr))) + '</h3><div class="panel-sub">A origem é do perpétuo, mas a campanha não bateu com o Meta. Já estão somadas no total. Quando o dado for corrigido na planilha, a venda sai daqui sozinha.' + (sr.some(x => x.b) ? ' Order bump aparece em linha própria e não conta como outra venda.' : '') + '</div>' +
     (sr.length ? '<div class="motivos">' + Object.keys(mot).sort((x, y) => mot[y] - mot[x]).map(m => '<span class="pill">' + esc(m) + ': <b>' + mot[m] + '</b></span>').join('') + '</div><div class="table-wrap" style="max-height:420px"><table>' + cab('Motivo') + '<tbody>' + sr.map(linhaSr).join('') + '</tbody></table></div>' : '<div class="empty">Nenhuma venda sem rastreio neste filtro.</div>') + '</div>' +
-    caminhosHtml(L.filter(x => x.k !== 'plr')) +
-    '<div class="bloco"><h3>Todas as vendas</h3><div class="panel-sub">MDL e Iluminismo pela data de entrada do lead (o Pipefy não informa a data do fechamento). Pro Labore pela data da compra. Clique no nome para ver o caminho do lead.</div>' +
+    caminhosHtml(L.filter(x => x.k !== 'plr'), 'de MDL e Iluminismo') +
+    '<div class="bloco"><h3>Todas as vendas</h3><div class="panel-sub">MDL e Iluminismo pela data do fechamento (tag "Negocio Ganho" no Active); sem a tag, pela entrada do lead. Pro Labore pela data da compra. Clique no nome para ver o caminho do lead.</div>' +
     (L.length ? '<div class="table-wrap"><table>' + cab('Rastreio') + '<tbody>' + L.slice(0, VEN.max).map(linha).join('') + '</tbody></table></div>' : '<div class="empty">Nenhuma venda neste filtro.</div>') +
     (L.length > VEN.max ? '<button type="button" class="btn mais" id="nMais">Mostrar mais ' + Math.min(200, L.length - VEN.max) + ' de ' + fNUM(L.length - VEN.max) + '</button>' : '') + '</div>';
   if ($('nMais')) $('nMais').onclick = () => { VEN.max += 200; renderVen(); };
@@ -191,61 +191,67 @@ function renderVen() {
 
 /* ================= caminho do lead ================= */
 const PASSO = {insc: t => t.x, compra: () => 'Compra na Hotmart', pipe: () => 'Comercial', reuniao: () => 'Reunião', tag: () => 'Tag no Active'};
-const activeLigado = () => !!(VEN.active && VEN.active.configurado);
-function caminhosHtml(l) {
+const activeLigado = () => Object.keys(MEMO).some(k => MEMO[k].d && MEMO[k].d.active === true);
+function caminhosHtml(l, de) {
   const c = {}; let n = 0;
   l.forEach(x => {
-    const s = [];
-    (x.tq || []).forEach(t => { const nome = PASSO[t.t] ? PASSO[t.t](t) : t.x; if (s[s.length - 1] !== nome) s.push(nome); });
+    const s = [], fim = x.dv || (x.fc ? x.d : '');
+    (x.tq || []).forEach(t => { if (fim && t.d > fim) return; const nome = PASSO[t.t] ? PASSO[t.t](t) : t.x; if (s[s.length - 1] !== nome) s.push(nome); });
     if (!s.length) return;
     n++; const k = s.join('|'); c[k] = (c[k] || 0) + 1;
   });
   const ks = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 6);
   if (!n) return '';
-  return '<div class="bloco"><h3>Caminhos mais comuns até a venda</h3><div class="panel-sub">Pontos de contato de ' + plural(n, 'lead', 'leads') + ' de MDL e Iluminismo.' + (activeLigado() ? '' : ' As tags do ActiveCampaign entram aqui assim que a chave da API for cadastrada.') + '</div><ul class="caminhos">' +
+  return '<div class="bloco"><h3>Caminhos mais comuns até a venda</h3><div class="panel-sub">Pontos de contato de ' + plural(n, 'lead', 'leads') + (de ? ' ' + de : '') + ', na ordem em que aconteceram.' + (activeLigado() ? '' : ' As tags do ActiveCampaign entram aqui assim que a chave da API for cadastrada.') + '</div><ul class="caminhos">' +
     ks.map(k => '<li><b>' + plural(c[k], 'lead', 'leads') + '</b>' + k.split('|').map(p => '<span class="passo">' + esc(p) + '</span>').join('<span class="seta">→</span>') + '<span class="seta">→</span><span class="passo">Venda</span></li>').join('') + '</ul></div>';
 }
 function abrirCaminho(x, venda) {
   $('camTitle').textContent = x.nm || x.em || 'Lead';
-  $('camSub').textContent = venda + ' · ' + fBRL(x.v) + (activeLigado() ? '' : '. As tags do ActiveCampaign ainda não estão ligadas.');
+  $('camSub').textContent = (venda ? venda + ' · ' + fBRL(x.v) : 'Nota ' + x.sc + ' · ' + (x.mv || []).join(' · ') + (x.nt > (x.tq || []).length ? '. Mostrando os ' + x.tq.length + ' contatos mais recentes de ' + x.nt : '')) + (activeLigado() ? '' : '. As tags do ActiveCampaign ainda não estão ligadas.');
   $('camLista').innerHTML = (x.tq || []).map(t => '<li><time>' + fDia(t.d) + '</time><b>' + esc(t.x) + '</b>' + (t.y ? '<small>' + esc(t.y) + '</small>' : '') + '</li>').join('') +
-    '<li class="venda"><time>' + (x.t === 'hot' ? fDia(x.dv) : x.fx ? 'Visto em ' + fDia(x.fx) : 'Data do fechamento não informada pelo Pipefy') + '</time><b>Venda: ' + esc(fBRL(x.v)) + '</b><small>' + esc(venda) + '</small></li>';
+    (!venda ? '' : '<li class="venda"><time>' + (x.fc ? fDia(x.dv || x.d) : x.fx ? 'Visto em ' + fDia(x.fx) : 'Ainda sem data de fechamento no Active') + '</time><b>Venda: ' + esc(fBRL(x.v)) + '</b><small>' + esc(venda) + '</small></li>');
   $('camModal').hidden = false; $('camFechar').focus();
 }
 
 /* ================= Pro Labore: vendas após a compra ================= */
+/* S.posData: 'venda' = o período filtra pelo dia da nova venda (padrão); 'curso' = pelo dia da compra do curso. */
 function posResumo() {
-  const {de, ate} = vRange(), p = VS.pos || {}, novo = S.posNovo !== false;
-  const dias = (p.dias || []).filter(x => vIn(x, de, ate)), it = (p.itens || []).filter(x => vIn(x, de, ate) && (!novo || x.nv));
+  const {de, ate} = vRange(), p = VS.pos || {}, novo = S.posNovo === true, porCurso = S.posData === 'curso', todos = (p.itens || []).filter(x => !novo || x.nv);
+  const dias = (p.dias || []).filter(x => vIn(x, de, ate)), coorte = todos.filter(x => vIn(x, de, ate));
+  const it = porCurso ? coorte : todos.filter(x => vIn({d: x.dv}, de, ate));
   const s = (a, b) => dias.reduce((t, x) => t + (x[novo ? b : a] || 0), 0), com = it.filter(x => x.t === 'com'), hot = it.filter(x => x.t === 'hot');
-  return {itens: it, comp: s('n', 'nn'), cm: s('cm', 'cmn'), ab: s('ab', 'abn'), com, hot, vendas: it.length, fat: totV(it)};
+  return {itens: it, coorte, comp: s('n', 'nn'), cm: s('cm', 'cmn'), ab: s('ab', 'abn'), com, hot, vendas: it.length, fat: totV(it)};
 }
 function renderPos() {
   const box = $('posBox'), p = VS.pos;
-  if (!p || p.erro) { box.innerHTML = '<div class="empty">' + esc(p && p.erro ? 'Não consegui ler as vendas após a compra: ' + p.erro : 'Sem dados.') + '</div>'; return; }
+  if (!p || (p.erro && !(p.itens || []).length)) { box.innerHTML = '<div class="empty">' + esc(p && p.erro ? 'Não consegui ler as vendas após a compra: ' + p.erro : 'Sem dados.') + '</div>'; return; }
   const {de, ate} = vRange(), M = mesesDe(de, ate), G = metasDe('plr'), r = posResumo(), inv = vSum(VS.rows.filter(x => vIn(x, de, ate))).s, T = vSumDias(de, ate);
-  const dias = r.itens.map(x => Math.round((new Date(x.dv) - new Date(x.d)) / 864e5)).filter(n => n >= 0).sort((a, b) => a - b);
+  const dias = r.itens.map(x => difDias(x.d, x.dv)).filter(n => n >= 0).sort((a, b) => a - b), pessoas = new Set(r.itens.map(x => x.em)).size, antigos = r.itens.filter(x => x.d < de);
   VS.posLista = r.itens.slice().sort((a, b) => (b.dv || '').localeCompare(a.dv || ''));
   const k = (l, v, f, c, m) => '<div class="kpi"><div class="kpi-label">' + l + '</div><div class="kpi-value ' + (c || '') + '">' + esc(v) + '</div><div class="kpi-footer">' + esc(f) + '</div>' + (m || '') + '</div>';
-  box.innerHTML = '<label class="check"><input type="checkbox" id="posNovo"' + (S.posNovo !== false ? ' checked' : '') + '>Só quem entrou na 4blue pelo curso de Pro Labore</label><div class="kpis">' +
-    k('Compradores do curso', fNUM(r.comp), 'Compraram no período selecionado') +
-    k('Foram ao comercial', fNUM(r.cm), fPCT(div(r.cm, r.comp)) + ' dos compradores · ' + fNUM(r.ab) + ' em aberto') +
-    k('Vendas após a compra', fNUM(r.vendas), fNUM(r.com.length) + ' do comercial · ' + fNUM(r.hot.length) + ' na Hotmart', '', tagMeta(r.vendas, G.posVendasMes * M, false, fMeta)) +
+  box.innerHTML = '<div class="pos-op"><label for="posData">Período conta pela data</label><select id="posData" class="select"><option value="venda">da nova venda</option><option value="curso"' + (S.posData === 'curso' ? ' selected' : '') + '>da compra do curso</option></select>' +
+    '<label class="check"><input type="checkbox" id="posNovo"' + (S.posNovo === true ? ' checked' : '') + '>Só quem conheceu a 4blue pelo curso</label></div><div class="kpis">' +
+    k('Vendas após a compra', fNUM(r.vendas), plural(pessoas, 'pessoa', 'pessoas') + ' · ' + fNUM(r.com.length) + ' do comercial · ' + fNUM(r.hot.length) + ' na Hotmart', '', tagMeta(r.vendas, G.posVendasMes * M, false, fMeta)) +
     k('Faturamento após a compra', fBRL(r.fat), 'Comercial ' + fBRL(totV(r.com)) + ' · Hotmart ' + fBRL(totV(r.hot)), 'money', tagMeta(r.fat, G.posFatMes * M, false, fBRL)) +
-    k('Receita extra por comprador', fBRL(div(r.fat, r.comp)), 'Faturamento após ÷ compradores') +
     k('Investimento', fBRL(inv), 'Anúncios do Pro Labore', 'accent') +
     k('ROAS só do curso', fX(div(T.r, inv)), 'Faturamento do curso ÷ investimento') +
     k('ROAS com pós-compra', fX(div(T.r + r.fat, inv)), 'Curso + vendas após a compra', 'accent') +
-    k('Conversão em nova venda', fPCT(div(new Set(r.itens.map(x => x.em)).size, r.comp)), 'Compradores que compraram de novo') +
-    k('Tempo até a nova venda', dias.length ? plural(dias[Math.floor(dias.length / 2)], 'dia', 'dias') : '—', 'Mediana. No comercial, até a entrada no Pipefy') + '</div>' +
-    '<div class="bloco"><h3>Vendas para leads Pro Labore após a compra</h3><div class="panel-sub">O período filtra pela data de compra do curso. Clique no nome para ver o caminho do lead.</div>' +
-    (VS.posLista.length ? '<div class="table-wrap"><table><thead><tr><th>Comprou o curso</th><th>Lead</th><th>Venda seguinte</th><th>Canal</th><th class="n">Valor</th><th>Campanha do curso</th></tr></thead><tbody>' + VS.posLista.map((x, i) => '<tr><td>' + fDia(x.d) + '</td><td><button type="button" class="nome-btn" data-pos-i="' + i + '">' + esc(x.nm || x.em) + '</button><small>' + esc(x.em) + '</small></td><td>' + esc(x.p) + '<small>' + (x.t === 'com' ? 'Entrou no Pipefy em ' : 'Comprou em ') + fDia(x.dv) + '</small></td><td>' + (x.t === 'com' ? 'Comercial' : 'Hotmart') + '</td><td class="n">' + fBRL(x.v) + '</td><td>' + esc([x.c, x.n].filter(Boolean).join(' · ') || 'Sem UTM') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">Nenhuma venda após a compra neste período.</div>') +
-    (p.antes && (p.antes.n || p.antes.nh) ? '<div class="panel-sub" style="margin-top:12px">Fora desta conta: quem comprou o curso antes de ' + fDia(VS.cfg && VS.cfg.dateStart) + ' gerou ' + plural(p.antes.n, 'venda', 'vendas') + ' no comercial (' + fBRL(p.antes.v) + ') e ' + plural(p.antes.nh, 'compra', 'compras') + ' na Hotmart (' + fBRL(p.antes.vh) + ').</div>' : '') + '</div>';
+    k('Tempo até a nova venda', dias.length ? plural(corte(dias, .5), 'dia', 'dias') : '—', 'Mediana, contando da compra do curso') +
+    k('Compradores do curso', fNUM(r.comp), 'Compraram no período selecionado') +
+    k('Já compraram de novo', fPCT(div(new Set(r.coorte.map(x => x.em)).size, r.comp)), 'Dos compradores do curso no período') +
+    k('Receita extra por comprador', fBRL(div(totV(r.coorte), r.comp)), 'Dos compradores do curso no período') +
+    k('Foram ao comercial', fNUM(r.cm), fPCT(div(r.cm, r.comp)) + ' dos compradores · ' + fNUM(r.ab) + ' em aberto') + '</div>' +
+    '<div class="bloco"><h3>Vendas para leads Pro Labore após a compra</h3><div class="panel-sub">Tudo que a pessoa comprou depois do curso, de qualquer origem e produto. Clique no nome para ver o caminho.' + (antigos.length ? ' ' + plural(antigos.length, 'venda é', 'vendas são') + ' de quem comprou o curso antes de ' + fDia(de) + ' (' + fBRL(totV(antigos)) + ').' : '') + '</div>' +
+    (VS.posLista.length ? '<div class="table-wrap"><table><thead><tr><th>Data da venda</th><th>Lead</th><th>O que comprou</th><th>Canal</th><th class="n">Valor</th><th>Comprou o curso</th><th>Campanha do curso</th></tr></thead><tbody>' + VS.posLista.map((x, i) => '<tr><td>' + fDia(x.dv) + (x.fc ? '' : '<small>Entrada no Pipefy</small>') + '</td><td><button type="button" class="nome-btn" data-pos-i="' + i + '">' + esc(x.nm || x.em) + '</button><small>' + esc(x.em) + '</small></td><td>' + esc(x.p) + (x.pc ? '<small>' + x.pc + ' cobranças somadas</small>' : '') + '</td><td class="nq">' + (x.t === 'com' ? 'Comercial' : 'Hotmart') + '</td><td class="n">' + fBRL(x.v) + '</td><td>' + fDia(x.d) + '<small>' + plural(difDias(x.d, x.dv), 'dia antes', 'dias antes') + '</small></td><td>' + esc([x.c, x.n].filter(Boolean).join(' · ') || 'Sem UTM') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">Nenhuma venda após a compra neste período.</div>') +
+    ((p.conf || []).length ? '<div class="panel-sub pos-conf"><b>' + plural(p.conf.length, 'venda do comercial a conferir', 'vendas do comercial a conferir') + ' (' + fBRL(totV(p.conf)) + '):</b> o card foi aberto antes da compra do curso e o Active ainda não informou o dia do fechamento. Se fechou depois, entra na conta sozinha. ' + p.conf.map(x => esc(x.nm || x.em)).join(', ') + '.</div>' : '') +
+    (p.junto && p.junto.n ? '<div class="panel-sub">Fora da conta: ' + plural(p.junto.n, 'compra', 'compras') + ' no mesmo dia do curso (order bump), ' + fBRL(p.junto.v) + ' em todo o histórico.</div>' : '') + '</div>';
   $('posNovo').onchange = e => { S.posNovo = e.target.checked; renderGoals(); renderPos(); };
+  $('posData').onchange = e => { S.posData = e.target.value; renderGoals(); renderPos(); };
 }
 function setPos(v) {
   S.pos = v; document.body.classList.toggle('pos-on', v === 'pos');
   document.querySelectorAll('#posSwitch button').forEach(b => b.classList.toggle('active', b.dataset.pos === v));
+  marcarTrilha();
   if (S.prod === 'plr' && VS.rows.length) renderSales();
 }
 
@@ -259,8 +265,8 @@ function bindVen() {
   $('posBox').addEventListener('click', e => { const b = e.target.closest('[data-pos-i]'); if (b) { const x = VS.posLista[+b.dataset.posI]; abrirCaminho(x, (x.t === 'com' ? 'Comercial · ' : 'Hotmart · ') + x.p); } });
   document.querySelectorAll('#posSwitch button').forEach(b => b.addEventListener('click', () => setPos(b.dataset.pos)));
 }
-bind(); bindSales(); bindVen();
+bind(); bindSales(); bindVen(); bindTrilha();
 try { const p = localStorage.getItem('perp_prod'); if (PRODS[p]) S.prod = p; } catch (e) {}
-try { S.vis = localStorage.getItem('perp_vis') === 'com' ? 'com' : 'perp'; } catch (e) { S.vis = 'perp'; }
+try { S.vis = localStorage.getItem('perp_vis'); if (['com', 'tri'].indexOf(S.vis) < 0) S.vis = 'perp'; } catch (e) { S.vis = 'perp'; }
 marcarProduto(); setVis(S.vis); setPos('curso');
 checkSession();

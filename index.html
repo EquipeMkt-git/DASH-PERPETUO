@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2.1">
+<link rel="stylesheet" href="styles.css?v=2.2">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 </head>
 <body class="sem-login">
@@ -29,6 +29,7 @@
     <button type="button" data-target="funnel" title="Funil"><span class="nav-icon">⌁</span><span class="nav-label">Funil</span></button>
     <button type="button" data-target="details" title="Detalhamento"><span class="nav-icon">▥</span><span class="nav-label">Detalhamento</span></button>
     <button type="button" data-ir="ven" title="Vendas"><span class="nav-icon">◆</span><span class="nav-label">Vendas do PER</span></button>
+    <button type="button" id="acessosBtn" class="so-dono" title="Acessos"><span class="nav-icon">⚿</span><span class="nav-label">Acessos</span></button>
     <button type="button" data-target="history" title="Histórico"><span class="nav-icon">↺</span><span class="nav-label">Histórico</span></button>
   </nav>
   <div class="sidebar-footer"><b id="userNome"></b><span id="userPerfil"></span><button type="button" id="logoutBtn">Sair</button></div>
@@ -43,6 +44,7 @@
       <div id="updated" class="updated" aria-live="polite"></div>
       <button class="btn" id="importBtn" type="button" hidden>Importar Meta Ads</button>
       <button class="btn" id="goalsTopBtn" type="button" hidden>Definir metas</button>
+      <button class="btn so-movel so-dono" id="acessosBtn2" type="button">Acessos</button>
       <button class="btn so-movel" id="logoutBtn2" type="button">Sair</button>
       <button class="btn primary" id="refreshBtn" type="button">↻ Atualizar dados</button>
     </div>
@@ -56,10 +58,12 @@
   <div class="vis-switch" id="visSwitch" role="tablist" aria-label="Visão">
     <button type="button" class="active" data-vis="perp" role="tab">Perpétuo</button>
     <button type="button" data-vis="com" role="tab">Comercial</button>
+    <button type="button" data-vis="tri" role="tab">Trilha dos leads</button>
   </div>
   <div class="vis-switch" id="posSwitch" role="tablist" aria-label="Visão do Pro Labore">
     <button type="button" class="active" data-pos="curso" role="tab">Vendas do curso</button>
     <button type="button" data-pos="pos" role="tab">Vendas para leads Pro Labore após a compra</button>
+    <button type="button" data-pos="tri" role="tab">Trilha dos leads</button>
   </div>
   <div class="presets" id="presets" aria-label="Período rápido">
     <button type="button" data-p="1">Ontem</button>
@@ -184,13 +188,15 @@
     <div id="nNotice" class="notice" role="status" hidden></div>
     <div id="venBox"></div>
   </section>
+  <!-- ===== TRILHA DOS LEADS ===== -->
+  <section class="panel sales" id="triBox" aria-label="Trilha dos leads"></section>
   <details class="panel diag" id="leadDiag"><summary>Conferência dos dados e da correspondência</summary><ul id="diag"><li>Aguardando dados.</li></ul></details>
   <section class="panel" id="history">
     <h2 class="panel-title">Histórico de alterações</h2>
     <div class="panel-sub">Registro de status, orçamento e metas alterados pelo dashboard</div>
     <div class="table-wrap" style="max-height:340px"><table class="history-table"><thead><tr><th>Data / hora</th><th>Usuário</th><th>Entidade</th><th>Ação</th><th>Antes</th><th>Depois</th></tr></thead><tbody id="historyBody"><tr><td colspan="6" class="empty">Carregando...</td></tr></tbody></table></div>
   </section>
-  <footer class="footer">Leads e MQL = e-mails únicos (primeiro cadastro) cruzados com o Meta por ID ou nome. Vendas de MDL e Iluminismo = Negócio Ganho no Pipefy com a origem do produto, uma vez por pessoa, na data de entrada do lead (o Pipefy não informa a data do fechamento). Pro Labore = Hotmart.<br>"Atualizar dados" relê as planilhas. "Importar Meta" busca os últimos 7 dias na API.</footer>
+  <footer class="footer">Leads e MQL = e-mails únicos (primeiro cadastro) cruzados com o Meta por ID ou nome. Vendas de MDL e Iluminismo = Negócio Ganho no Pipefy com a origem do produto, uma vez por pessoa, na data da tag "Negocio Ganho" do ActiveCampaign (sem a tag, na data de entrada do lead). Pro Labore = Hotmart.<br>"Atualizar dados" relê as planilhas. "Importar Meta" busca os últimos 7 dias na API.</footer>
 </main>
 <!-- metas -->
 <div class="modal" id="goalModal" hidden>
@@ -202,10 +208,13 @@
     <div class="actions"><button class="btn" type="button" id="goalCancel">Cancelar</button><button class="btn primary" type="button" id="goalSave">Salvar metas</button></div>
   </div>
 </div>
+<!-- acessos -->
+<div class="modal" id="aceModal" hidden><div class="dialog cam-dialog" role="dialog" aria-modal="true" aria-labelledby="aceTitle"><h2 id="aceTitle">Acessos</h2><p>Toda conta @4blue.com.br entra para visualizar. Aqui você define quem também altera campanhas, orçamento e metas.</p><form id="aceForm" class="field"><input id="aceEmail" type="email" placeholder="nome@4blue.com.br" aria-label="E-mail" required><button class="btn primary" type="submit">Liberar</button></form><div id="aceErr" class="err" role="alert"></div><div id="aceLista"></div><div class="actions"><button class="btn" type="button" id="aceFechar">Fechar</button></div></div></div>
 <!-- caminho do lead -->
 <div class="modal" id="camModal" hidden><div class="dialog cam-dialog" role="dialog" aria-modal="true" aria-labelledby="camTitle"><h2 id="camTitle"></h2><p id="camSub"></p><ol class="cam" id="camLista"></ol><div class="actions"><button class="btn" type="button" id="camFechar">Fechar</button></div></div></div>
-<script src="config.js?v=2.1"></script>
-<script src="app.js?v=2.1"></script>
-<script src="vendas.js?v=2.1"></script>
+<script src="config.js?v=2.2"></script>
+<script src="app.js?v=2.2"></script>
+<script src="trilha.js?v=2.2"></script>
+<script src="vendas.js?v=2.2"></script>
 </body>
 </html>
