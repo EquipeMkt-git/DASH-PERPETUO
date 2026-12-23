@@ -88,8 +88,8 @@ function buildWarnings(d) {
   if (x.crm && x.crm.erro) w.push('CRM não foi lido por completo: ' + x.crm.erro);
   if (x.metaSemPagina) w.push(NUM.format(x.metaSemPagina) + ' registros Meta estão sem página (coluna Página).');
   if (x.metaSemId) w.push(NUM.format(x.metaSemId) + ' registros Meta sem Ad ID — não terão prévia/controles.');
-  if (d.outrasOrigens && d.outrasOrigens.length) w.push('Não contam como venda deste produto (inscritos com outra origem no Pipefy): ' + d.outrasOrigens.map(o => o.n + ' em "' + o.o + '" (' + fBRL(o.v) + ')').join(', ') + '.');
-  if (x.match.semMatch) w.push(NUM.format(x.match.semMatch) + (x.match.semMatch === 1 ? ' lead' : ' leads') + ' sem correspondência no Meta (aparecem sem investimento).');
+  if (d.outrasOrigens && d.outrasOrigens.length) w.push(...avisoOrigens(d.outrasOrigens));
+  if (x.match.semMatch) w.push(NUM.format(x.match.semMatch) + (x.match.semMatch === 1 ? ' lead veio' : ' leads vieram') + ' de campanha que não aparece no Meta neste período. ' + (x.match.semMatch === 1 ? 'Ele conta' : 'Eles contam') + ' normalmente em ' + SR_NOME[S.prod] + ', só sem investimento ligado. Se virar venda, ela entra aqui como não rastreada.');
   return w;
 }
 function setupFilters() {

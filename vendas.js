@@ -1,6 +1,14 @@
 /* Dash Perpétuo 4blue: metas, aba Vendas do PER, vendas após a compra do Pro Labore e caminho do lead. */
 'use strict';
 const SR_NOME = {mdl: 'MDL', ilu: 'Iluminismo', plr: 'Pro Labore & PLR'};
+/* Inscritos deste produto que fecharam com outra origem: diz onde a venda conta, para ninguém achar que sumiu. */
+function avisoOrigens(l) {
+  const w = [], um = o => o.n + (o.n === 1 ? ' venda' : ' vendas') + ' (' + fBRL(o.v) + ')';
+  (l || []).filter(o => o.pk).forEach(o => w.push(um(o) + ' de quem também se inscreveu aqui já ' + (o.n === 1 ? 'conta' : 'contam') + ' em ' + SR_NOME[o.pk] + ', que é a origem no Pipefy.'));
+  const f = (l || []).filter(o => !o.pk);
+  if (f.length) w.push('Inscritos deste produto que fecharam com uma origem fora do perpétuo, e por isso não contam aqui: ' + f.map(o => um(o) + ' em "' + o.o + '"').join(', ') + '.');
+  return w;
+}
 const fDia = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—';
 const fMeta = v => v == null ? '—' : new Intl.NumberFormat('pt-BR', {maximumFractionDigits: v < 10 ? 1 : 0}).format(v);
 const plural = (n, um, varios) => fNUM(n) + ' ' + (n === 1 ? um : varios);
